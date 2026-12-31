@@ -2,10 +2,10 @@ name: API
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/api.yml"]
+    paths: ["backend/**", "api-task.json", ".github/workflows/api.yml"]
   workflow_dispatch:
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,9 +16,21 @@ jobs:
           aws-region: ap-southeast-2
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
-      - env:
-          IMAGE: ${{ steps.ecr.outputs.registry }}/complaints-backend
+      - id: build
         run: |
-          aws ecr describe-repositories --repository-names complaints-backend || aws ecr create-repository --repository-name complaints-backend
-          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest ./backend
-          docker push --all-tags $IMAGE
+          IMAGE=${{ steps.ecr.outputs.registry }}/complaints-backend:${{ github.sha }}
+          docker build -t $IMAGE ./backend
+          docker push $IMAGE
+          echo "image=$IMAGE" >> $GITHUB_OUTPUT
+      - id: task
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: api-task.json
+          container-name: api
+          image: ${{ steps.build.outputs.image }}
+      - uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task.outputs.task-definition }}
+          cluster: complaints-cluster
+          service: complaints-api
+          wait-for-service-stability: true
