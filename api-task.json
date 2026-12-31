@@ -1,0 +1,20 @@
+{
+  "family": "complaints-api",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::985040259057:role/ecsTaskExecutionRole",
+  "containerDefinitions": [{
+    "name": "api",
+    "image": "985040259057.dkr.ecr.ap-southeast-2.amazonaws.com/complaints-backend:latest",
+    "portMappings": [{"name": "api", "containerPort": 8000, "appProtocol": "http"}],
+    "environment": [
+      {"name": "DB_HOST", "value": "complaints-db.cnscgca4ej37.ap-southeast-2.rds.amazonaws.com"},
+      {"name": "DB_NAME", "value": "complaints"},
+      {"name": "DB_USER", "value": "app"}
+    ],
+    "secrets": [{"name": "DB_PASSWORD", "valueFrom": "arn:aws:ssm:ap-southeast-2:985040259057:parameter/complaints/db-password"}],
+    "logConfiguration": {"logDriver": "awslogs", "options": {"awslogs-group": "/ecs/complaints-api", "awslogs-region": "ap-southeast-2", "awslogs-stream-prefix": "ecs"}}
+  }]
+}
